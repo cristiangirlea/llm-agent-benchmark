@@ -16,6 +16,7 @@ import (
 const usage = `bench: compare local models and coding agents on speed and on hrn eval suites
 
 Usage:
+  bench mixed [flags]                compare local chat alone and with embedding batches
   bench sweep [flags] [sweep.json]   run the sweep (default file: sweep.json)
   bench check [sweep.json]           load and validate a sweep file, print what it would run
   bench report <run-dir>...          one report from several runs; a later run of a target
@@ -34,6 +35,11 @@ func main() {
 		os.Exit(2)
 	}
 	switch os.Args[1] {
+	case "mixed":
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+		code := runMixed(ctx, os.Args[2:], os.Stdout, os.Stderr)
+		stop()
+		os.Exit(code)
 	case "sweep":
 		os.Exit(runSweep(os.Args[2:]))
 	case "check":

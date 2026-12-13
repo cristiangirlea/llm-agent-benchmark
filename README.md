@@ -70,6 +70,41 @@ Flags: `--only a,b` runs only the named targets, `--no-agents` skips the CLI bas
 more than one run takes its result from the last, so a model re-run with `--only` after a fix
 replaces its row in a full sweep.
 
+## Chat during indexing
+
+Use `bench mixed` to check two already running OpenAI-compatible endpoints. Run on the
+serving host or through local port forwards. Both URLs must be HTTP loopback IPs with
+explicit ports and a `/v1` path. Use the exact model IDs returned by the servers.
+This command sends only synthetic inputs. It does not launch a server, send credentials,
+use environment proxies, follow redirects or run agents.
+
+```bash
+bench mixed --chat-url http://127.0.0.1:8000/v1 --chat-model Qwen/Qwen2.5-1.5B-Instruct \
+  --embed-url http://127.0.0.1:8001/v1 --embed-model BAAI/bge-small-en-v1.5 \
+  --dimensions 384 --rounds 20 --batch 8 --timeout 30s
+```
+
+After one warmup per model, the first phase sends one chat request at a time. The
+second repeats those exact prompts in the same order, pairing each with one embedding
+batch. Each pair finishes before the next starts. Chat requests are non-streaming with
+temperature zero and a 64-token cap. There are 1–100 rounds per phase, 1–32 documents
+per batch and 1–4096 values per embedding. The timeout applies to each request.
+
+The JSON report counts successful requests and gives nearest-rank p50 and p95 in
+milliseconds from request start through reading the response body, including a fresh
+loopback connection per call. Chat units are
+server-reported completion tokens. Embedding units are documents. Rates divide units
+by the sum of that stream's request durations, excluding gaps between pairs. Compare
+`chat_alone_tokens.p95_ms` with `chat_mixed_tokens.p95_ms` only if `valid` is true.
+An overlap counts when both socket writes finished before the first read of either response.
+That measures concurrent requests at the client. It cannot establish GPU concurrency
+or queue time. Record server metrics separately and check for cache or ordering effects
+before drawing conclusions.
+
+Invalid arguments exit 2. A failed request cancels its peer and stops the run. Failures,
+cancellation or any unconfirmed overlap exit 1 with an invalid report. Inspect the
+successful counts and stderr for the affected phase. Server response text is omitted.
+
 ## Results
 
 - [2026-10-01](docs/results/2026-10-01.md): seven local models on an RX 7900 XT against Claude
