@@ -37,10 +37,12 @@ task-by-target table), `manifest.json` (the sweep as loaded, hrn and llama-serve
 
 ## Install
 
-Go 1.26, standard library only:
+Build from a source checkout; there is no GitHub release yet. The binary uses Go 1.26
+and only the standard library. Check the build without running a benchmark:
 
 ```bash
 go build -o bench ./cmd/bench
+./bench --help
 ```
 
 The eval stage needs `hrn` on PATH and a checkout of hrn-evals. Launching models needs a
