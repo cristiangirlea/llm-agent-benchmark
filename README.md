@@ -1,5 +1,11 @@
 # llm-agent-benchmark
 
+**Problem.** A model that generates tokens quickly may still fail the coding tasks you need it for.
+
+**Who it’s for.** Developers choosing a local model, serving setup, or coding agent.
+
+**When to use it.** Compare speed and correctness separately. The benchmark measures local endpoints and uses Harness gates to check whether agents completed the same tasks.
+
 Compare local models and coding agents on the two things that decide whether one is worth
 using: **how fast it is** on this hardware, and **whether it gets coding tasks right**.
 
