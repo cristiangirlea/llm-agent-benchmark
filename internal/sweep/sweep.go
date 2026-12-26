@@ -40,8 +40,8 @@ func (o Options) wants(name string) bool { return len(o.Only) == 0 || slices.Con
 // is known (an interrupted sweep keeps what it measured), and writes report.md at the end.
 // It returns the run's folder.
 func Run(ctx context.Context, c Config, opt Options, log io.Writer) (string, error) {
-	dir := filepath.Join(c.Out, time.Now().Format("20060102-150405"))
-	if err := os.MkdirAll(filepath.Join(dir, "logs"), 0o755); err != nil {
+	dir, err := reserveRunDir(c.Out, time.Now())
+	if err != nil {
 		return "", err
 	}
 	if err := writeManifest(dir, c); err != nil {
@@ -87,6 +87,22 @@ func Run(ctx context.Context, c Config, opt Options, log io.Writer) (string, err
 	}
 	fmt.Fprint(log, "\n"+report)
 	return dir, ctx.Err()
+}
+
+func reserveRunDir(out string, now time.Time) (string, error) {
+	dir := filepath.Join(out, now.Format("20060102-150405"))
+	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
+		return "", err
+	}
+	// The run owns this directory only if its creation succeeds. MkdirAll would
+	// silently reuse another sweep's directory and truncate its evidence.
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		return "", fmt.Errorf("reserve run directory %q: %w", dir, err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "logs"), 0o755); err != nil {
+		return "", err
+	}
+	return dir, nil
 }
 
 func errSuffix(e string) string {
